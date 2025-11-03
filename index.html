@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartReview AI - デモ版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .star { cursor: pointer; transition: all 0.2s; }
+        .star:hover { transform: scale(1.1); }
+        .star.active { color: #fbbf24; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen p-4">
+        <div class="max-w-md mx-auto">
+            <!-- Header -->
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h1 class="text-2xl font-bold text-center mb-2">🌟 SmartReview AI</h1>
+                <p class="text-gray-600 text-center text-sm">AI口コミ生成システム - デモ版</p>
+            </div>
+
+            <!-- Store Info -->
+            <div class="bg-blue-50 rounded-lg p-4 mb-6">
+                <h2 class="font-semibold mb-2">📍 Beauty Salon 渋谷</h2>
+                <p class="text-sm text-gray-600">渋谷駅から徒歩5分の美容サロン</p>
+            </div>
+
+            <!-- Rating Section -->
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h3 class="font-semibold mb-4">評価を選択してください</h3>
+                <div class="flex justify-center gap-2 text-3xl" id="stars">
+                    <span class="star" data-rating="1">☆</span>
+                    <span class="star" data-rating="2">☆</span>
+                    <span class="star" data-rating="3">☆</span>
+                    <span class="star" data-rating="4">☆</span>
+                    <span class="star" data-rating="5">☆</span>
+                </div>
+                <p class="text-center mt-2 text-sm text-gray-600" id="rating-text"></p>
+            </div>
+
+            <!-- Service Selection -->
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h3 class="font-semibold mb-4">利用したサービス</h3>
+                <div class="space-y-2">
+                    <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" value="ハイフ">
+                        <span>ハイフ</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" value="リフトアップ">
+                        <span>リフトアップ</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" value="フェイシャル">
+                        <span>フェイシャル</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" value="カウンセリング">
+                        <span>カウンセリング</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Generate Button -->
+            <button id="generate-btn" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition disabled:bg-gray-300" disabled>
+                🤖 AI口コミを生成
+            </button>
+
+            <!-- Result Section -->
+            <div id="result" class="hidden mt-6">
+                <div class="bg-green-50 border-2 border-green-200 rounded-lg p-6">
+                    <h3 class="font-semibold mb-4 text-green-800">✨ 生成された口コミ</h3>
+                    <p id="review-text" class="text-gray-700 mb-4 leading-relaxed"></p>
+                    <button id="copy-btn" class="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700 transition">
+                        📋 コピーする
+                    </button>
+                </div>
+
+                <!-- Platform Links -->
+                <div id="platforms" class="mt-4 space-y-2">
+                    <a href="https://maps.google.com" target="_blank" class="block w-full bg-white border-2 border-gray-200 rounded-lg p-3 text-center hover:bg-gray-50 transition">
+                        🗺️ Google マップに投稿
+                    </a>
+                    <a href="https://beauty.hotpepper.jp" target="_blank" class="block w-full bg-white border-2 border-gray-200 rounded-lg p-3 text-center hover:bg-gray-50 transition">
+                        💇 ホットペッパービューティーに投稿
+                    </a>
+                </div>
+
+                <!-- Feedback Form (Low Rating) -->
+                <div id="feedback" class="hidden mt-4">
+                    <div class="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-6">
+                        <h3 class="font-semibold mb-4 text-yellow-800">📝 改善のためのフィードバック</h3>
+                        <textarea class="w-full p-2 border rounded" rows="4" placeholder="どのような点を改善すべきでしょうか？"></textarea>
+                        <button class="mt-2 w-full bg-yellow-600 text-white py-2 rounded hover:bg-yellow-700 transition">
+                            送信
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedRating = 0;
+        let selectedServices = [];
+
+        // Star rating
+        document.querySelectorAll('.star').forEach(star => {
+            star.addEventListener('click', function() {
+                selectedRating = parseInt(this.dataset.rating);
+                updateStars();
+                checkCanGenerate();
+            });
+        });
+
+        function updateStars() {
+            document.querySelectorAll('.star').forEach((star, index) => {
+                if (index < selectedRating) {
+                    star.textContent = '★';
+                    star.classList.add('active');
+                } else {
+                    star.textContent = '☆';
+                    star.classList.remove('active');
+                }
+            });
+            
+            const messages = ['', '改善が必要', 'まあまあ', '普通', '良い', '素晴らしい！'];
+            document.getElementById('rating-text').textContent = messages[selectedRating];
+        }
+
+        // Service selection
+        document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                if (this.checked) {
+                    selectedServices.push(this.value);
+                } else {
+                    selectedServices = selectedServices.filter(s => s !== this.value);
+                }
+                checkCanGenerate();
+            });
+        });
+
+        function checkCanGenerate() {
+            const btn = document.getElementById('generate-btn');
+            btn.disabled = !(selectedRating > 0 && selectedServices.length > 0);
+        }
+
+        // Generate review
+        document.getElementById('generate-btn').addEventListener('click', function() {
+            const reviews = {
+                5: `渋谷駅から徒歩5分のBeauty Salon 渋谷で${selectedServices.join('と')}の施術を受けました。スタッフの方々の対応が素晴らしく、技術も確かで大満足です。特に${selectedServices[0]}の効果は即座に実感でき、期待以上の仕上がりでした。渋谷エリアで美容施術をお探しの方には特におすすめのサロンです。また必ず利用させていただきます！`,
+                4: `Beauty Salon 渋谷で${selectedServices.join('、')}を体験しました。渋谷駅から近くアクセスも良く、施術も丁寧でした。${selectedServices[0]}の技術は特に良かったです。全体的に満足できる内容でした。`,
+                3: `渋谷のBeauty Salonで施術を受けました。${selectedServices.join('と')}を利用しましたが、可もなく不可もなくという感じです。立地は便利ですが、もう少し工夫があると良いかもしれません。`,
+                2: `期待していたほどではありませんでした。${selectedServices[0]}を受けましたが、効果がいまいち感じられず。改善の余地があると思います。`,
+                1: `残念ながら期待外れでした。${selectedServices[0]}の施術を受けましたが、満足できる内容ではありませんでした。`
+            };
+
+            const reviewText = reviews[selectedRating];
+            document.getElementById('review-text').textContent = reviewText;
+            document.getElementById('result').classList.remove('hidden');
+
+            // Show platforms for high ratings, feedback for low ratings
+            if (selectedRating >= 4) {
+                document.getElementById('platforms').classList.remove('hidden');
+                document.getElementById('feedback').classList.add('hidden');
+            } else {
+                document.getElementById('platforms').classList.add('hidden');
+                document.getElementById('feedback').classList.remove('hidden');
+            }
+
+            // Scroll to result
+            document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // Copy button
+        document.getElementById('copy-btn').addEventListener('click', function() {
+            const text = document.getElementById('review-text').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                this.textContent = '✅ コピーしました！';
+                setTimeout(() => {
+                    this.textContent = '📋 コピーする';
+                }, 2000);
+            });
+        });
+    </script>
+</body>
+</html>
